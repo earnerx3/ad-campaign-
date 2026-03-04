@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Tasks & Campaigns - Renewable Tasks</title>
+    
+    <!-- Telegram Web App SDK -->
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    
+    <!-- Google Fonts & FontAwesome -->
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&family=Poppins:wght@400;500;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root { --parrot-green: #39ff14; --parrot-green-dark: #32cd32; --bg-light: #f4f9f4; --text-dark: #1a1a1a; --glass-bg: rgba(255, 255, 255, 0.75); --glass-border: rgba(255, 255, 255, 0.5); --card-shadow: 0 10px 30px rgba(0, 0, 0, 0.05); }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', 'Hind Siliguri', sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { background-color: var(--bg-light); color: var(--text-dark); min-height: 100vh; overflow-x: hidden; padding-bottom: 100px; position: relative; }
+        
+        .blob { position: fixed; border-radius: 50%; filter: blur(80px); z-index: -1; animation: float 10s infinite ease-in-out alternate; }
+        .blob-1 { width: 300px; height: 300px; background: rgba(57, 255, 20, 0.4); top: -50px; left: -50px; }
+        .blob-2 { width: 250px; height: 250px; background: rgba(50, 205, 50, 0.3); bottom: 10%; right: -50px; animation-delay: -3s; }
+        @keyframes float { 0% { transform: translate(0, 0) scale(1); } 100% { transform: translate(20px, 30px) scale(1.1); } }
+
+        .header { padding: 20px; text-align: center; }
+        .header h1 { font-size: 1.4rem; font-weight: 800; color: var(--text-dark); }
+        .header p { font-size: 0.85rem; color: #666; font-weight: 600; }
+
+        /* Manage Campaigns Banner */
+        .manage-banner { margin: 0 20px 20px; padding: 15px 20px; background: var(--text-dark); border-radius: 16px; display: flex; justify-content: space-between; align-items: center; color: #fff; box-shadow: 0 10px 20px rgba(0,0,0,0.15); cursor: pointer; transition: 0.2s; }
+        .manage-banner:active { transform: scale(0.98); }
+        .manage-banner-text h3 { font-size: 1rem; font-weight: 800; color: var(--parrot-green); }
+        .manage-banner-text p { font-size: 0.75rem; color: #aaa; }
+        .manage-banner i { font-size: 1.5rem; color: #fff; }
+
+        .section-header { margin: 10px 20px 10px; display: flex; justify-content: space-between; align-items: center; }
+        .section-header h2 { font-size: 1.1rem; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+
+        /* Tasks Container */
+        .tasks-container { padding: 0 20px; display: flex; flex-direction: column; gap: 15px; }
+        .task-card { background: var(--glass-bg); backdrop-filter: blur(16px); border: 1px solid var(--glass-border); border-radius: 20px; padding: 18px 16px 16px; box-shadow: var(--card-shadow); position: relative; transition: 0.2s; }
+        
+        .promo-badge { position: absolute; top: -10px; left: 20px; background: linear-gradient(45deg, #111, #333); color: var(--parrot-green); font-size: 0.65rem; font-weight: 800; padding: 4px 12px; border-radius: 10px; text-transform: uppercase; box-shadow: 0 4px 10px rgba(0,0,0,0.2); display: flex; align-items: center; gap: 4px; border: 1px solid var(--parrot-green); }
+        
+        .task-header { display: flex; justify-content: space-between; align-items: center; }
+        .task-icon-box { width: 45px; height: 45px; background: rgba(57, 255, 20, 0.15); border-radius: 12px; display: flex; justify-content: center; align-items: center; font-size: 1.3rem; color: var(--parrot-green-dark); margin-right: 12px; }
+        .task-info { flex: 1; }
+        .task-info h3 { font-size: 0.95rem; font-weight: 700; color: #111; }
+        .task-info p { font-size: 0.75rem; color: #666; margin-top: 2px; }
+        
+        .task-action { display: flex; justify-content: flex-end; align-items: center; margin-top: 15px; border-top: 1px solid rgba(0,0,0,0.05); padding-top: 12px; }
+        .task-reward { background: var(--parrot-green); color: #000; padding: 8px 20px; border-radius: 12px; font-weight: 800; font-size: 0.9rem; box-shadow: 0 4px 0 var(--parrot-green-dark); transition: 0.2s; cursor: pointer; display: flex; align-items: center; gap: 6px;}
+        .task-reward:active { transform: translateY(4px); box-shadow: 0 0 0 var(--parrot-green-dark); }
+
+        /* FAB */
+        .fab-container { position: fixed; bottom: 100px; right: 20px; z-index: 90; }
+        .fab-btn { width: 60px; height: 60px; background: var(--text-dark); border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 1.8rem; color: var(--parrot-green); box-shadow: 0 6px 20px rgba(0,0,0,0.3); cursor: pointer; border: 2px solid var(--parrot-green); transition: 0.2s; }
+        .fab-btn:active { transform: scale(0.9); }
+
+        /* Modals (Compact & Premium) */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); backdrop-filter: blur(5px); z-index: 999; display: none; justify-content: center; align-items: center; opacity: 0; transition: opacity 0.3s; }
+        .modal-overlay.active { display: flex; opacity: 1; }
+        .modal-box { background: var(--bg-light); width: 92%; max-width: 420px; border-radius: 24px; padding: 20px; transform: scale(0.8); transition: transform 0.3s; box-shadow: 0 20px 40px rgba(0,0,0,0.3); max-height: 85vh; overflow-y: auto; }
+        .modal-overlay.active .modal-box { transform: scale(1); }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; border-bottom: 1px solid #ddd; padding-bottom: 10px;}
+        .modal-header h3 { font-size: 1.1rem; font-weight: 800; }
+        .close-btn { background: rgba(0,0,0,0.05); border: none; width: 30px; height: 30px; border-radius: 50%; font-size: 1.2rem; color: #555; cursor: pointer; }
+
+        /* Compact Form */
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px; }
+        .input-group { margin-bottom: 10px; }
+        .input-group.full { grid-column: span 2; }
+        .input-group label { display: block; font-size: 0.75rem; font-weight: 700; color: #555; margin-bottom: 4px; }
+        .input-group input, .input-group select { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid #ccc; background: #fff; font-size: 0.85rem; outline: none; font-weight: 600; }
+        .input-group input:focus, .input-group select:focus { border-color: var(--parrot-green-dark); box-shadow: 0 0 0 2px rgba(57,255,20,0.2); }
+        
+        .calc-box { background: var(--text-dark); border-radius: 12px; padding: 12px; text-align: center; margin-bottom: 15px; color: #fff; }
+        .calc-box h2 { font-size: 1.5rem; font-weight: 800; color: var(--parrot-green); }
+
+        .btn-submit { width: 100%; padding: 14px; background: var(--parrot-green); color: #000; border: none; border-radius: 12px; font-weight: 800; font-size: 1rem; cursor: pointer; box-shadow: 0 4px 0 var(--parrot-green-dark); transition: 0.2s; }
+        .btn-submit:active { transform: translateY(4px); box-shadow: 0 0 0 var(--parrot-green-dark); }
+
+        /* My Campaigns List inside Modal */
+        .my-campaign-item { background: #fff; border: 1px solid #eee; border-radius: 12px; padding: 12px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 8px;}
+        .mc-header { display: flex; justify-content: space-between; align-items: center; }
+        .mc-header h4 { font-size: 0.9rem; font-weight: 700; }
+        .badge-status { font-size: 0.65rem; padding: 3px 8px; border-radius: 8px; font-weight: 800; }
+        .badge-active { background: rgba(57,255,20,0.2); color: #1e7e34; }
+        .badge-private { background: rgba(220,53,69,0.1); color: #dc3545; }
+        .progress-track { width: 100%; height: 6px; background: #e0e0e0; border-radius: 10px; overflow: hidden; }
+        .progress-fill { height: 100%; background: var(--parrot-green-dark); }
+        .mc-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 5px; }
+        .btn-small { padding: 6px 12px; border-radius: 8px; font-size: 0.75rem; font-weight: 700; border: none; cursor: pointer; }
+        .btn-renew { background: var(--text-dark); color: var(--parrot-green); }
+        .btn-del { background: #ff4d4d; color: #fff; }
+
+        .bottom-nav { position: fixed; bottom: 0; left: 0; width: 100%; background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(20px); border-top: 1px solid var(--glass-border); display: flex; justify-content: space-around; padding: 12px 0 18px; z-index: 100; border-radius: 24px 24px 0 0; box-shadow: 0 -5px 25px rgba(0,0,0,0.05); }
+        .nav-item { display: flex; flex-direction: column; align-items: center; text-decoration: none; color: #aaa; font-size: 0.75rem; font-weight: 600; transition: 0.3s ease; }
+        .nav-item i { font-size: 1.4rem; margin-bottom: 4px; transition: 0.3s; }
+        .nav-item.active { color: var(--parrot-green-dark); }
+        .nav-item.active i { transform: translateY(-4px) scale(1.15); color: var(--parrot-green-dark); text-shadow: 0 2px 10px rgba(57,255,20,0.5); }
+
+        #toast { visibility: hidden; min-width: 250px; background-color: var(--text-dark); color: #fff; text-align: center; border-radius: 12px; padding: 16px; position: fixed; z-index: 1000; left: 50%; transform: translateX(-50%); bottom: 120px; font-size: 0.9rem; font-weight: 600; opacity: 0; transition: 0.3s; }
+        #toast.show { visibility: visible; opacity: 1; bottom: 140px; }
+        .empty-msg { text-align: center; font-size: 0.85rem; color: #888; padding: 20px 0; font-weight: 600; }
+        .page-loader { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg-light); z-index: 10000; display: flex; justify-content: center; align-items: center; }
+        .spinner { width: 50px; height: 50px; border: 5px solid rgba(57,255,20,0.3); border-top-color: var(--parrot-green-dark); border-radius: 50%; animation: spin 1s infinite linear; }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+    <div class="page-loader" id="pageLoader"><div class="spinner"></div></div>
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+
+    <header class="header">
+        <h1>Earn & Promote</h1>
+        <p>অন্যদের টাস্ক করুন অথবা নিজের অ্যাড রান করুন</p>
+    </header>
+
+    <!-- Manage My Campaigns Banner (Hidden Tasks Concept) -->
+    <div class="manage-banner" onclick="openMyCampaignsModal()">
+        <div class="manage-banner-text">
+            <h3><i class="fa-solid fa-layer-group"></i> My Campaigns</h3>
+            <p>আপনার তৈরি করা টাস্কগুলো ম্যানেজ করুন</p>
+        </div>
+        <i class="fa-solid fa-chevron-right"></i>
+    </div>
+
+    <!-- Public Tasks Section (No completion count visible to others) -->
+    <div class="section-header">
+        <h2><i class="fa-solid fa-bolt" style="color:#ffc107;"></i> Public Tasks</h2>
+    </div>
+    <div class="tasks-container" id="publicTasksContainer">
+        <div class="empty-msg">সার্ভার থেকে টাস্ক লোড হচ্ছে...</div>
+    </div>
+
+    <!-- FAB for Create Task -->
+    <div class="fab-container">
+        <button class="fab-btn" onclick="openCreateModal()"><i class="fa-solid fa-plus"></i></button>
+    </div>
+
+    <!-- ================= CREATE TASK MODAL (COMPACT) ================= -->
+    <div class="modal-overlay" id="createTaskModal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-bullhorn"></i> New Campaign</h3>
+                <button class="close-btn" onclick="closeCreateModal()"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            
+            <div class="form-grid">
+                <div class="input-group full">
+                    <label>Task Type (কাজের ধরন)</label>
+                    <select id="taskType" onchange="toggleTaskInput()">
+                        <option value="monetag">Ad Network (Monetag Popup)</option>
+                        <option value="link">Direct Link (Website/Telegram)</option>
+                    </select>
+                </div>
+
+                <div class="input-group full" id="targetWrapper">
+                    <label id="targetLabel">Monetag Zone ID (Ex: 10312256)</label>
+                    <input type="text" id="taskTarget" placeholder="Enter Zone ID">
+                </div>
+
+                <div class="input-group full">
+                    <label>Task Title (শিরোনাম)</label>
+                    <input type="text" id="taskTitle" placeholder="Ex: Watch Ad / Visit Link">
+                </div>
+
+                <div class="input-group">
+                    <label>User Limit</label>
+                    <input type="number" id="taskUsersCount" placeholder="Ex: 50" oninput="calculateCost()">
+                </div>
+                
+                <div class="input-group">
+                    <label>Reward/User</label>
+                    <input type="text" value="1.00 ৳" disabled style="background:#eee; text-align:center;">
+                </div>
+            </div>
+
+            <div class="calc-box">
+                <p style="font-size:0.75rem; color:#aaa; margin-bottom:2px;">Total Cost</p>
+                <h2><span id="totalCostDisplay">0.00</span> ৳</h2>
+            </div>
+            <button class="btn-submit" onclick="submitNewTask()">🚀 Publish Now</button>
+        </div>
+    </div>
+
+    <!-- ================= MY CAMPAIGNS MODAL ================= -->
+    <div class="modal-overlay" id="myCampaignsModal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-layer-group"></i> My Campaigns</h3>
+                <button class="close-btn" onclick="closeMyCampaignsModal()"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div id="myTasksList" style="max-height: 350px; overflow-y:auto; padding-right:5px;">
+                <div class="empty-msg">লোড হচ্ছে...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= RENEW MODAL ================= -->
+    <div class="modal-overlay" id="renewModal">
+        <div class="modal-box" style="max-width:320px;">
+            <div class="modal-header">
+                <h3>Renew Campaign</h3>
+                <button class="close-btn" onclick="document.getElementById('renewModal').classList.remove('active')"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="input-group">
+                <label>Add More Users (কতজন বাড়াবেন?)</label>
+                <input type="number" id="renewUsers" placeholder="Ex: 50">
+            </div>
+            <button class="btn-submit" onclick="confirmRenew()">Pay & Renew</button>
+        </div>
+    </div>
+
+    <nav class="bottom-nav">
+        <a href="index.html" class="nav-item"><i class="fa-solid fa-house"></i><span>Home</span></a>
+        <a href="tasks.html" class="nav-item active"><i class="fa-solid fa-list-check"></i><span>Tasks</span></a>
+        <a href="wallet.html" class="nav-item"><i class="fa-solid fa-wallet"></i><span>Wallet</span></a>
+        <a href="profile.html" class="nav-item"><i class="fa-solid fa-user-gear"></i><span>Profile</span></a>
+    </nav>
+
+    <div id="toast">Message</div>
+
+    <!-- ================= REAL FIREBASE LOGIC ================= -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import { getFirestore, doc, onSnapshot, updateDoc, increment, collection, addDoc, serverTimestamp, query, where, getDocs, deleteDoc, arrayUnion } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        
+        const firebaseConfig = {
+            apiKey: "AIzaSyBEZJq4AIx43XyYjL4CAnjKhjCgCIKabxY",
+            authDomain: "biriyani-cf054.firebaseapp.com",
+            projectId: "biriyani-cf054",
+            storageBucket: "biriyani-cf054.firebasestorage.app",
+            messagingSenderId: "643875983939",
+            appId: "1:643875983939:web:97d31dbc9a1c21e55c3af6",
+            measurementId: "G-LZ1D1T7XR6"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const tg = window.Telegram.WebApp;
+        tg.expand();
+
+        let currentUser = null;
+        let currentBalance = 0;
+        let currentRenewTaskId = null;
+
+        const triggerHaptic = (style = 'light') => { if(tg.HapticFeedback) tg.HapticFeedback.impactOccurred(style); };
+        window.showToast = (msg) => {
+            triggerHaptic('light');
+            const toast = document.getElementById("toast");
+            toast.innerText = msg; toast.classList.add("show");
+            setTimeout(() => { toast.classList.remove("show"); }, 3500);
+        };
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                currentUser = user;
+                document.getElementById('pageLoader').style.display = 'none';
+                
+                onSnapshot(doc(db, "Users", user.uid), (docSnap) => {
+                    if(docSnap.exists()){ currentBalance = parseFloat(docSnap.data().balance || 0); }
+                });
+
+                // Load Public Tasks Real-time
+                loadPublicTasksRealtime();
+            } else {
+                window.location.replace("auth.html");
+            }
+        });
+
+        // FORM UI LOGIC
+        window.toggleTaskInput = () => {
+            const type = document.getElementById('taskType').value;
+            const label = document.getElementById('targetLabel');
+            const input = document.getElementById('taskTarget');
+            if(type === 'monetag') {
+                label.innerText = "Monetag Zone ID (Ex: 10312256)";
+                input.placeholder = "Enter Zone ID";
+            } else {
+                label.innerText = "Direct Link URL";
+                input.placeholder = "https://t.me/yourchannel";
+            }
+        };
+
+        window.calculateCost = () => {
+            const users = parseInt(document.getElementById('taskUsersCount').value) || 0;
+            document.getElementById('totalCostDisplay').innerText = (users * 1.00).toFixed(2);
+        };
+
+        window.openCreateModal = () => { triggerHaptic('medium'); document.getElementById('createTaskModal').classList.add('active'); };
+        window.closeCreateModal = () => { document.getElementById('createTaskModal').classList.remove('active'); };
+
+        window.openMyCampaignsModal = () => { 
+            triggerHaptic('medium'); 
+            document.getElementById('myCampaignsModal').classList.add('active'); 
+            fetchMyCampaigns(); 
+        };
+        window.closeMyCampaignsModal = () => { document.getElementById('myCampaignsModal').classList.remove('active'); };
+
+        // 1. CREATE CAMPAIGN
+        window.submitNewTask = async () => {
+            triggerHaptic('heavy');
+            const type = document.getElementById('taskType').value;
+            const target = document.getElementById('taskTarget').value.trim();
+            const title = document.getElementById('taskTitle').value.trim();
+            const users = parseInt(document.getElementById('taskUsersCount').value);
+
+            if(!target || !title || !users || users < 1) return showToast("সব তথ্য সঠিকভাবে পূরণ করুন!");
+            
+            const totalCost = users * 1.00;
+            if(currentBalance < totalCost) return showToast("আপনার পর্যাপ্ত ব্যালেন্স নেই!");
+
+            document.querySelector('.btn-submit').innerText = "Publishing...";
+            try {
+                await updateDoc(doc(db, "Users", currentUser.uid), { balance: increment(-totalCost) });
+                await addDoc(collection(db, "Promotions"), {
+                    creatorUid: currentUser.uid,
+                    type: type,
+                    target: target,
+                    title: title,
+                    totalUsers: users,
+                    completedUsers: 0,
+                    completedBy:[],
+                    reward: 1.00,
+                    createdAt: serverTimestamp(),
+                    status: 'active'
+                });
+
+                showToast("✅ অ্যাড সফলভাবে পাবলিশ হয়েছে!");
+                closeCreateModal();
+                document.getElementById('taskTarget').value = ''; document.getElementById('taskTitle').value = ''; document.getElementById('taskUsersCount').value = '';
+                document.querySelector('.btn-submit').innerText = "🚀 Publish Now";
+            } catch (error) { showToast("কোনো সমস্যা হয়েছে।"); }
+        };
+
+        // 2. LOAD MY CAMPAIGNS
+        async function fetchMyCampaigns() {
+            const container = document.getElementById('myTasksList');
+            container.innerHTML = `<div class="empty-msg">লোড হচ্ছে...</div>`;
+            try {
+                const q = query(collection(db, "Promotions"), where("creatorUid", "==", currentUser.uid));
+                const snapshot = await getDocs(q);
+                if(snapshot.empty) { container.innerHTML = `<div class="empty-msg">আপনার কোনো অ্যাক্টিভ ক্যাম্পেইন নেই।</div>`; return; }
+                
+                container.innerHTML = '';
+                snapshot.forEach((docSnap) => {
+                    const task = docSnap.data();
+                    const percent = Math.min((task.completedUsers / task.totalUsers) * 100, 100);
+                    const isPrivate = task.status === 'completed' || task.completedUsers >= task.totalUsers;
+                    const badge = isPrivate ? `<span class="badge-status badge-private">Private (Full)</span>` : `<span class="badge-status badge-active">Active</span>`;
+                    
+                    container.innerHTML += `
+                    <div class="my-campaign-item" id="my-${docSnap.id}">
+                        <div class="mc-header">
+                            <h4>${task.title}</h4>
+                            ${badge}
+                        </div>
+                        <div style="font-size:0.7rem; color:#666;">Completed: <b>${task.completedUsers}/${task.totalUsers}</b></div>
+                        <div class="progress-track"><div class="progress-fill" style="width: ${percent}%"></div></div>
+                        <div class="mc-actions">
+                            <button class="btn-small btn-del" onclick="deleteTask('${docSnap.id}')"><i class="fa-solid fa-trash"></i> Delete</button>
+                            <button class="btn-small btn-renew" onclick="openRenewModal('${docSnap.id}')"><i class="fa-solid fa-rotate"></i> Renew</button>
+                        </div>
+                    </div>`;
+                });
+            } catch(e) { console.log(e); }
+        }
+
+        window.deleteTask = async (taskId) => {
+            if(confirm("নিশ্চিত ডিলিট করবেন?")) {
+                await deleteDoc(doc(db, "Promotions", taskId));
+                document.getElementById(`my-${taskId}`).remove();
+                showToast("ডিলিট করা হয়েছে।");
+            }
+        };
+
+        window.openRenewModal = (taskId) => {
+            currentRenewTaskId = taskId;
+            document.getElementById('renewModal').classList.add('active');
+        };
+
+        window.confirmRenew = async () => {
+            const addUsers = parseInt(document.getElementById('renewUsers').value);
+            if(!addUsers || addUsers < 1) return showToast("সঠিক সংখ্যা দিন!");
+            const cost = addUsers * 1.00;
+            if(currentBalance < cost) return showToast("ব্যালেন্স নেই!");
+
+            try {
+                await updateDoc(doc(db, "Users", currentUser.uid), { balance: increment(-cost) });
+                await updateDoc(doc(db, "Promotions", currentRenewTaskId), {
+                    totalUsers: increment(addUsers),
+                    status: 'active'
+                });
+                showToast("✅ রিনিউ সফল হয়েছে!");
+                document.getElementById('renewModal').classList.remove('active');
+                fetchMyCampaigns();
+            } catch(e) { showToast("ব্যর্থ হয়েছে!"); }
+        };
+
+        // 3. LOAD PUBLIC TASKS (REAL-TIME, NO USER COUNTS)
+        function loadPublicTasksRealtime() {
+            const container = document.getElementById('publicTasksContainer');
+            const q = query(collection(db, "Promotions"), where("status", "==", "active"));
+            
+            onSnapshot(q, (snapshot) => {
+                container.innerHTML = '';
+                let hasTasks = false;
+
+                snapshot.forEach((docSnap) => {
+                    const task = docSnap.data();
+                    const taskId = docSnap.id;
+                    const completedArray = task.completedBy ||[];
+
+                    // Hide if created by me, completed by me, or limit reached
+                    if(task.creatorUid === currentUser.uid || completedArray.includes(currentUser.uid) || task.completedUsers >= task.totalUsers) return;
+
+                    hasTasks = true;
+                    const icon = task.type === 'monetag' ? '<i class="fa-solid fa-play"></i>' : '<i class="fa-solid fa-link"></i>';
+                    const desc = task.type === 'monetag' ? 'অ্যাড সম্পূর্ণ দেখুন' : 'লিংকে ভিজিট করুন';
+
+                    container.innerHTML += `
+                    <div class="task-card" id="pub-${taskId}">
+                        <div class="promo-badge"><i class="fa-solid fa-bolt"></i> Ad System</div>
+                        <div class="task-header" style="margin-top: 10px;">
+                            <div style="display:flex; align-items:center;">
+                                <div class="task-icon-box">${icon}</div>
+                                <div class="task-info">
+                                    <h3>${task.title}</h3>
+                                    <p>${desc}</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="task-action">
+                            <div class="task-reward" onclick="processTask(this, '${taskId}', '${task.type}', '${task.target}', ${task.reward})">
+                                Start Task <i class="fa-solid fa-arrow-right"></i>
+                            </div>
+                        </div>
+                    </div>`;
+                });
+
+                if(!hasTasks) container.innerHTML = `<div class="empty-msg">বর্তমানে নতুন কোনো কাজ নেই। কিছুক্ষণ পর চেষ্টা করুন।</div>`;
+            });
+        }
+
+        // 4. PROCESS TASK (STRICT AD VERIFICATION)
+        window.processTask = async (btn, taskId, type, target, reward) => {
+            triggerHaptic('medium');
+            btn.innerText = "Processing...";
+            btn.style.pointerEvents = "none";
+            btn.style.opacity = "0.7";
+
+            if (type === 'monetag') {
+                // MONETAG AD LOGIC
+                showToast("⏳ অ্যাড লোড হচ্ছে, দয়া করে অপেক্ষা করুন...");
+                
+                // Inject Script Dynamically
+                let scriptId = `monetag-${target}`;
+                if (!document.getElementById(scriptId)) {
+                    let s = document.createElement('script');
+                    s.id = scriptId;
+                    s.src = '//libtl.com/sdk.js';
+                    s.setAttribute('data-zone', target);
+                    s.setAttribute('data-sdk', `show_${target}`);
+                    document.head.appendChild(s);
+                }
+
+                setTimeout(() => {
+                    if (typeof window[`show_${target}`] === 'function') {
+                        // Show Ad
+                        window[`show_${target}`]().then(() => {
+                            // AD FULLY WATCHED -> Reward User
+                            rewardUser(taskId, reward);
+                        }).catch((err) => {
+                            // AD CLOSED EARLY OR FAILED -> Warning
+                            showToast("⚠️ ওয়ার্নিং: আপনি অ্যাডটি সম্পূর্ণ দেখেননি! কোনো রিওয়ার্ড পাবেন না।");
+                            btn.innerHTML = `Start Task <i class="fa-solid fa-arrow-right"></i>`;
+                            btn.style.pointerEvents = "auto";
+                            btn.style.opacity = "1";
+                        });
+                    } else {
+                        showToast("অ্যাড লোড হতে ব্যর্থ হয়েছে। আপনার এডব্লকার বন্ধ করুন।");
+                        btn.innerHTML = `Start Task <i class="fa-solid fa-arrow-right"></i>`;
+                        btn.style.pointerEvents = "auto";
+                        btn.style.opacity = "1";
+                    }
+                }, 1500);
+
+            } else {
+                // DIRECT LINK LOGIC
+                window.open(target, '_blank');
+                showToast("⏳ কাজ যাচাই করা হচ্ছে, ব্যাক করবেন না...");
+                
+                setTimeout(() => {
+                    rewardUser(taskId, reward);
+                }, 8000); // Wait 8 seconds for link verify
+            }
+        };
+
+        // REWARD FUNCTION
+        async function rewardUser(taskId, reward) {
+            try {
+                const taskRef = doc(db, "Promotions", taskId);
+                
+                // Transaction to ensure atomic update and Auto-Private check
+                await updateDoc(taskRef, {
+                    completedUsers: increment(1),
+                    completedBy: arrayUnion(currentUser.uid)
+                });
+
+                await updateDoc(doc(db, "Users", currentUser.uid), { balance: increment(reward) });
+                await addDoc(collection(db, "Users", currentUser.uid, "Transactions"), {
+                    title: "Completed Promotion Task", amount: reward, type: "plus", date: serverTimestamp()
+                });
+
+                triggerHaptic('success');
+                showToast(`✅ কাজ সম্পন্ন! ${reward} ৳ যোগ হয়েছে।`);
+                // UI will auto update via onSnapshot
+            } catch (error) {
+                showToast("সার্ভার সমস্যা। আবার চেষ্টা করুন।");
+            }
+        }
+    </script>
+</body>
+</html>

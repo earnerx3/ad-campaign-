@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Home - Renewable Tasks</title>
+
+    <!-- Telegram Web App SDK -->
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    
+    <!-- Google Fonts & FontAwesome -->
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /* =========================================
+           CSS VARIABLES & BASE STYLING
+           ========================================= */
+        :root {
+            --parrot-green: #39ff14;
+            --parrot-green-dark: #32cd32;
+            --bg-light: #f4f9f4;
+            --text-dark: #1a1a1a;
+            --glass-bg: rgba(255, 255, 255, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.5);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', 'Hind Siliguri', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-light);
+            color: var(--text-dark);
+            min-height: 100vh;
+            overflow-x: hidden;
+            padding-bottom: 80px; /* Space for bottom nav */
+            position: relative;
+        }
+
+        /* Animated Background Blobs */
+        .blob {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(80px);
+            z-index: -1;
+            animation: float 10s infinite ease-in-out alternate;
+        }
+        .blob-1 { width: 250px; height: 250px; background: var(--parrot-green); top: -20px; left: -50px; }
+        .blob-2 { width: 200px; height: 200px; background: #aaff80; top: 40%; right: -50px; animation-delay: -3s; }
+        .blob-3 { width: 300px; height: 300px; background: rgba(57, 255, 20, 0.4); bottom: -50px; left: 10%; animation-delay: -5s; }
+
+        @keyframes float {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(20px, 30px) scale(1.1); }
+        }
+
+        /* =========================================
+           TOP HEADER & BALANCE CARD
+           ========================================= */
+        .header {
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .user-greeting h1 {
+            font-size: 1.2rem;
+            font-weight: 800;
+        }
+        .user-greeting p {
+            font-size: 0.85rem;
+            color: #555;
+            font-weight: 600;
+        }
+        .profile-pic {
+            width: 45px; height: 45px;
+            background: var(--glass-bg);
+            border: 2px solid var(--parrot-green);
+            border-radius: 50%;
+            display: flex; justify-content: center; align-items: center;
+            font-size: 1.2rem;
+            box-shadow: 0 4px 10px rgba(57, 255, 20, 0.3);
+        }
+
+        .balance-card {
+            margin: 0 20px;
+            padding: 25px 20px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            text-align: center;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.05);
+            position: relative;
+            overflow: hidden;
+        }
+        .balance-card::before {
+            content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%;
+            background: radial-gradient(circle, rgba(57,255,20,0.1) 0%, transparent 70%);
+            z-index: 0;
+        }
+        .balance-title { font-size: 0.9rem; font-weight: 600; color: #555; position: relative; z-index: 1;}
+        .balance-amount {
+            font-size: 2.5rem; font-weight: 800; color: var(--text-dark);
+            margin: 5px 0; position: relative; z-index: 1;
+            text-shadow: 0 2px 10px rgba(57, 255, 20, 0.3);
+        }
+        .balance-amount span { color: var(--parrot-green-dark); font-size: 1.5rem; }
+
+        /* =========================================
+           BUTTONS & TASKS (Gaming Feel)
+           ========================================= */
+        .create-task-btn {
+            display: block; width: calc(100% - 40px); margin: 25px auto;
+            padding: 16px; background: var(--text-dark); color: var(--parrot-green);
+            font-weight: 800; font-size: 1.1rem; border: none; border-radius: 16px;
+            cursor: pointer; text-transform: uppercase; letter-spacing: 1px;
+            box-shadow: 0 6px 0 #000, 0 10px 20px rgba(0, 0, 0, 0.2);
+            transition: all 0.1s ease-in-out;
+            display: flex; justify-content: center; align-items: center; gap: 10px;
+        }
+        .create-task-btn:active {
+            transform: translateY(6px);
+            box-shadow: 0 0 0 #000, 0 5px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        .section-title {
+            margin: 10px 20px; font-size: 1.2rem; font-weight: 800;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+
+        .tasks-container {
+            padding: 0 20px; display: flex; flex-direction: column; gap: 15px;
+        }
+        .task-card {
+            background: var(--glass-bg); backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border); border-radius: 16px;
+            padding: 15px; display: flex; justify-content: space-between; align-items: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.03);
+            transition: transform 0.2s;
+        }
+        .task-card:active { transform: scale(0.98); }
+        .task-info h3 { font-size: 1rem; font-weight: 700; margin-bottom: 3px; }
+        .task-info p { font-size: 0.8rem; color: #666; font-family: 'Hind Siliguri', sans-serif;}
+        
+        .task-reward {
+            background: var(--parrot-green); padding: 8px 12px;
+            border-radius: 10px; font-weight: 800; font-size: 0.9rem;
+            box-shadow: 0 4px 0 var(--parrot-green-dark);
+            cursor: pointer;
+        }
+        .task-reward:active { transform: translateY(4px); box-shadow: 0 0 0 var(--parrot-green-dark); }
+
+        /* =========================================
+           BOTTOM NAVIGATION
+           ========================================= */
+        .bottom-nav {
+            position: fixed; bottom: 0; left: 0; width: 100%;
+            background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(20px);
+            border-top: 1px solid var(--glass-border);
+            display: flex; justify-content: space-around; padding: 12px 0 18px 0;
+            z-index: 100; border-radius: 20px 20px 0 0;
+            box-shadow: 0 -5px 20px rgba(0,0,0,0.05);
+        }
+        .nav-item {
+            display: flex; flex-direction: column; align-items: center;
+            text-decoration: none; color: #888; font-size: 0.75rem; font-weight: 600;
+            transition: 0.3s ease;
+        }
+        .nav-item i { font-size: 1.4rem; margin-bottom: 4px; transition: 0.3s; }
+        .nav-item.active { color: var(--parrot-green-dark); }
+        .nav-item.active i { transform: translateY(-3px) scale(1.1); color: var(--parrot-green-dark); text-shadow: 0 2px 10px rgba(57,255,20,0.5); }
+
+        /* Full Screen Loader for Auth Check */
+        .page-loader {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--bg-light); z-index: 999;
+            display: flex; justify-content: center; align-items: center;
+        }
+        .spinner {
+            width: 50px; height: 50px; border: 5px solid rgba(57,255,20,0.3);
+            border-top-color: var(--parrot-green-dark); border-radius: 50%;
+            animation: spin 1s infinite linear;
+        }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+
+    </style>
+</head>
+<body>
+
+    <!-- Page Initial Loader (Hides when Auth confirms) -->
+    <div class="page-loader" id="pageLoader">
+        <div class="spinner"></div>
+    </div>
+
+    <!-- Background Blobs -->
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+
+    <!-- Header Section -->
+    <header class="header">
+        <div class="user-greeting">
+            <h1>Hello, <span id="userName">User</span>! ✌️</h1>
+            <p>Ready to earn today?</p>
+        </div>
+        <div class="profile-pic" onclick="window.location.href='profile.html'">
+            <i class="fa-solid fa-user"></i>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main>
+        <!-- Balance Card -->
+        <div class="balance-card">
+            <div class="balance-title">Available Balance</div>
+            <div class="balance-amount"><span id="balanceValue">0.00</span> <span>৳</span></div>
+            <p style="font-size: 0.8rem; color: #666; margin-top: 5px;"><i class="fa-solid fa-bolt" style="color:#e6c300;"></i> Instant Payout Available</p>
+        </div>
+
+        <!-- Create Task Button -->
+        <button class="create-task-btn" onclick="openCreateTask()">
+            <i class="fa-solid fa-plus-circle"></i> Create New Task
+        </button>
+
+        <!-- Active Tasks Section -->
+        <div class="section-title">
+            <span>🔥 Active Tasks</span>
+            <span style="font-size:0.8rem; color: var(--parrot-green-dark); cursor:pointer;">View All</span>
+        </div>
+
+        <div class="tasks-container" id="tasksContainer">
+            <!-- Dynamic Tasks will be loaded here. Below are placeholders -->
+            
+            <div class="task-card">
+                <div class="task-info">
+                    <h3>Watch Ad (Monetag)</h3>
+                    <p>১৫ সেকেন্ডের একটি অ্যাড দেখুন</p>
+                </div>
+                <div class="task-reward" onclick="startTask(this, 1.50)">+১.৫০ ৳</div>
+            </div>
+
+            <div class="task-card">
+                <div class="task-info">
+                    <h3>Visit Link (Gigapub)</h3>
+                    <p>লিংকে ক্লিক করে ২০ সেকেন্ড অপেক্ষা করুন</p>
+                </div>
+                <div class="task-reward" onclick="startTask(this, 2.00)">+২.০০ ৳</div>
+            </div>
+            
+            <div class="task-card">
+                <div class="task-info">
+                    <h3>Telegram Channel Sub</h3>
+                    <p>আমাদের স্পন্সরের চ্যানেলে জয়েন করুন</p>
+                </div>
+                <div class="task-reward" onclick="startTask(this, 3.50)">+৩.৫০ ৳</div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav">
+        <a href="home.html" class="nav-item active">
+            <i class="fa-solid fa-house"></i>
+            <span>Home</span>
+        </a>
+        <a href="#" class="nav-item">
+            <i class="fa-solid fa-list-check"></i>
+            <span>Tasks</span>
+        </a>
+        <a href="#" class="nav-item">
+            <i class="fa-solid fa-wallet"></i>
+            <span>Wallet</span>
+        </a>
+        <a href="profile.html" class="nav-item">
+            <i class="fa-solid fa-user-gear"></i>
+            <span>Profile</span>
+        </a>
+    </nav>
+
+    <!-- ================= FIREBASE & APP LOGIC ================= -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import { getFirestore, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        
+        // Firebase Config
+        const firebaseConfig = {
+            apiKey: "AIzaSyBEZJq4AIx43XyYjL4CAnjKhjCgCIKabxY",
+            authDomain: "biriyani-cf054.firebaseapp.com",
+            projectId: "biriyani-cf054",
+            storageBucket: "biriyani-cf054.firebasestorage.app",
+            messagingSenderId: "643875983939",
+            appId: "1:643875983939:web:97d31dbc9a1c21e55c3af6",
+            measurementId: "G-LZ1D1T7XR6"
+        };
+
+        // Initialize
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // Telegram Web App Init
+        const tg = window.Telegram.WebApp;
+        tg.expand();
+
+        // 1. AUTH GUARD: Check if user is logged in
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                // User is signed in. Hide Loader.
+                document.getElementById('pageLoader').style.display = 'none';
+                
+                // Set Username (using email prefix as fallback if no display name)
+                const nameStr = user.email ? user.email.split('@')[0] : "User";
+                document.getElementById('userName').innerText = nameStr;
+
+                // 2. REAL-TIME BALANCE FETCHING
+                const userDocRef = doc(db, "Users", user.uid);
+                onSnapshot(userDocRef, (docSnap) => {
+                    if (docSnap.exists()) {
+                        const data = docSnap.data();
+                        // Format balance to 2 decimal places
+                        const currentBalance = data.balance !== undefined ? parseFloat(data.balance).toFixed(2) : "0.00";
+                        document.getElementById('balanceValue').innerText = currentBalance;
+                    }
+                });
+
+            } else {
+                // User is NOT signed in. Redirect to auth.html
+                window.location.replace("auth.html");
+            }
+        });
+
+        // 3. UI Interactions (Placeholder functions)
+        window.openCreateTask = () => {
+            // Trigger haptic feedback for TMA
+            if(tg.HapticFeedback) tg.HapticFeedback.impactOccurred('medium');
+            alert("Create Task modal will open here!");
+            // In the future, this can open a modal or redirect to create_task.html
+        };
+
+        window.startTask = (btnElement, rewardAmount) => {
+            if(tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+            
+            // Gaming feedback effect on button
+            const originalText = btnElement.innerText;
+            btnElement.innerText = "⏳ Wait...";
+            btnElement.style.background = "#e6c300";
+            btnElement.style.boxShadow = "0 4px 0 #b39800";
+            
+            // Simulate task completion (Redirect to Monetag/Gigapub link normally)
+            setTimeout(() => {
+                btnElement.innerText = "✔ Done";
+                btnElement.style.background = "#28a745";
+                btnElement.style.boxShadow = "0 4px 0 #1e7e34";
+                btnElement.style.pointerEvents = "none"; // Disable after clicking
+                
+                // Note: Actual balance increment should happen on the server-side via Cloud Functions/Webhooks securely!
+                // tg.showAlert(`Task Started! Potential Reward: ${rewardAmount} ৳`);
+            }, 1500);
+        };
+
+    </script>
+</body>
+</html>

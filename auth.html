@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Auth - Renewable Tasks</title>
+
+    <!-- Telegram Web App SDK -->
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    
+    <!-- Google Fonts (Poppins for English, Hind Siliguri for Bengali) -->
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
+
+    <style>
+        /* =========================================
+           CSS VARIABLES & BASE STYLING
+           ========================================= */
+        :root {
+            --parrot-green: #39ff14; /* Neon/Parrot Green */
+            --parrot-green-dark: #32cd32;
+            --bg-light: #f4f9f4;
+            --text-dark: #1a1a1a;
+            --glass-bg: rgba(255, 255, 255, 0.65);
+            --glass-border: rgba(255, 255, 255, 0.5);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', 'Hind Siliguri', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-light);
+            color: var(--text-dark);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Animated Background Blobs for Glass Effect */
+        .blob {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            z-index: -1;
+            animation: float 10s infinite ease-in-out alternate;
+        }
+        .blob-1 {
+            width: 300px; height: 300px;
+            background: var(--parrot-green);
+            top: -50px; left: -50px;
+        }
+        .blob-2 {
+            width: 250px; height: 250px;
+            background: #aaff80;
+            bottom: -50px; right: -50px;
+            animation-delay: -5s;
+        }
+
+        @keyframes float {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(30px, 50px) scale(1.1); }
+        }
+
+        /* =========================================
+           GLASSMORPHISM CONTAINER
+           ========================================= */
+        .auth-container {
+            width: 90%;
+            max-width: 400px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 2rem;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.05);
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Smooth Form Transition */
+        .auth-form {
+            display: none;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.4s ease;
+        }
+        .auth-form.active {
+            display: block;
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .auth-header {
+            text-align: center;
+            margin-bottom: 1.5rem;
+        }
+        .auth-header h2 {
+            font-weight: 800;
+            font-size: 1.8rem;
+            color: var(--text-dark);
+            margin-bottom: 5px;
+        }
+        .auth-header p {
+            font-size: 0.9rem;
+            color: #555;
+            font-family: 'Hind Siliguri', sans-serif; /* Bengali font */
+        }
+
+        /* =========================================
+           INPUTS & BUTTONS (Gaming Feel)
+           ========================================= */
+        .input-group {
+            margin-bottom: 1rem;
+        }
+        .input-group input {
+            width: 100%;
+            padding: 14px 16px;
+            background: rgba(255, 255, 255, 0.8);
+            border: 2px solid transparent;
+            border-radius: 12px;
+            font-size: 1rem;
+            outline: none;
+            transition: 0.3s ease;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.02);
+        }
+        .input-group input:focus {
+            border-color: var(--parrot-green);
+            background: #fff;
+            box-shadow: 0 0 10px rgba(57, 255, 20, 0.2);
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 14px;
+            background: var(--parrot-green);
+            color: #000;
+            font-weight: 800;
+            font-size: 1.1rem;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            /* Gaming 3D Button Effect */
+            box-shadow: 0 6px 0 var(--parrot-green-dark), 0 10px 20px rgba(50, 205, 50, 0.3);
+            transition: all 0.1s ease-in-out;
+            margin-top: 10px;
+        }
+        .btn-primary:active {
+            transform: translateY(6px);
+            box-shadow: 0 0 0 var(--parrot-green-dark), 0 5px 10px rgba(50, 205, 50, 0.3);
+        }
+
+        .switch-text {
+            text-align: center;
+            margin-top: 1.5rem;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+        .switch-text span {
+            color: var(--parrot-green-dark);
+            cursor: pointer;
+            text-decoration: underline;
+        }
+
+        .message-box {
+            text-align: center;
+            margin-top: 10px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            min-height: 20px;
+        }
+        .error { color: #ff3333; }
+        .success { color: #28a745; }
+
+        /* Loading Overlay */
+        .loader-overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255,255,255,0.8);
+            backdrop-filter: blur(5px);
+            display: none; justify-content: center; align-items: center;
+            border-radius: 24px; z-index: 10;
+        }
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid var(--parrot-green);
+            border-radius: 50%;
+            width: 40px; height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+    </style>
+</head>
+<body>
+
+    <!-- Background Design -->
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+
+    <div class="auth-container">
+        
+        <!-- Loading Overlay -->
+        <div class="loader-overlay" id="loader">
+            <div class="loader"></div>
+        </div>
+
+        <!-- ================= LOGIN FORM ================= -->
+        <div id="login-form" class="auth-form active">
+            <div class="auth-header">
+                <h2>Welcome Back!</h2>
+                <p>অ্যাকাউন্টে লগইন করে কাজ শুরু করুন</p>
+            </div>
+            <div class="input-group">
+                <input type="email" id="login-email" placeholder="Email Address">
+            </div>
+            <div class="input-group">
+                <input type="password" id="login-password" placeholder="Password">
+            </div>
+            <div style="text-align: right; margin-bottom: 10px;">
+                <span style="font-size: 0.8rem; cursor: pointer; color: var(--parrot-green-dark); font-weight: 600;" onclick="toggleForm('reset-form')">Forgot Password?</span>
+            </div>
+            <button class="btn-primary" onclick="handleLogin()">Login</button>
+            <div class="message-box" id="login-msg"></div>
+            <div class="switch-text">
+                অ্যাকাউন্ট নেই? <span onclick="toggleForm('register-form')">Create One</span>
+            </div>
+        </div>
+
+        <!-- ================= REGISTER FORM ================= -->
+        <div id="register-form" class="auth-form">
+            <div class="auth-header">
+                <h2>Create Account</h2>
+                <p>নতুন অ্যাকাউন্ট তৈরি করে আয় শুরু করুন</p>
+            </div>
+            <div class="input-group">
+                <input type="email" id="reg-email" placeholder="Email Address">
+            </div>
+            <div class="input-group">
+                <input type="password" id="reg-password" placeholder="Create Password">
+            </div>
+            <button class="btn-primary" onclick="handleRegister()">Register</button>
+            <div class="message-box" id="reg-msg"></div>
+            <div class="switch-text">
+                আগে থেকেই অ্যাকাউন্ট আছে? <span onclick="toggleForm('login-form')">Login Now</span>
+            </div>
+        </div>
+
+        <!-- ================= FORGOT PASSWORD FORM ================= -->
+        <div id="reset-form" class="auth-form">
+            <div class="auth-header">
+                <h2>Reset Password</h2>
+                <p>আপনার ইমেইল দিয়ে পাসওয়ার্ড রিসেট করুন</p>
+            </div>
+            <div class="input-group">
+                <input type="email" id="reset-email" placeholder="Enter your Email">
+            </div>
+            <button class="btn-primary" onclick="handleReset()">Send Link</button>
+            <div class="message-box" id="reset-msg"></div>
+            <div class="switch-text">
+                ফিরে যান <span onclick="toggleForm('login-form')">Login</span> এ
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ================= FIREBASE & APP LOGIC ================= -->
+    <script type="module">
+        // Import Firebase core & modules
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import { getFirestore, doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        
+        // Your Firebase config
+        const firebaseConfig = {
+            apiKey: "AIzaSyBEZJq4AIx43XyYjL4CAnjKhjCgCIKabxY",
+            authDomain: "biriyani-cf054.firebaseapp.com",
+            projectId: "biriyani-cf054",
+            storageBucket: "biriyani-cf054.firebasestorage.app",
+            messagingSenderId: "643875983939",
+            appId: "1:643875983939:web:97d31dbc9a1c21e55c3af6",
+            measurementId: "G-LZ1D1T7XR6"
+        };
+
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // Telegram Web App Initialization
+        const tg = window.Telegram.WebApp;
+        tg.expand(); // Make App Full Screen
+        
+        // Extract referral parameter if anyone joins via referral link
+        const startParam = tg.initDataUnsafe?.start_param || null;
+
+        // UI Helpers
+        window.toggleForm = (formId) => {
+            document.querySelectorAll('.auth-form').forEach(form => form.classList.remove('active'));
+            document.getElementById(formId).classList.add('active');
+            clearMessages();
+        };
+
+        const showLoader = (show) => {
+            document.getElementById('loader').style.display = show ? 'flex' : 'none';
+        };
+
+        const showMessage = (elementId, msg, isError = false) => {
+            const el = document.getElementById(elementId);
+            el.textContent = msg;
+            el.className = `message-box ${isError ? 'error' : 'success'}`;
+        };
+
+        const clearMessages = () => {
+            document.querySelectorAll('.message-box').forEach(el => el.textContent = '');
+        };
+
+        // Cryptographically Secure UUID Generator for Referrals
+        const generateReferralUUID = () => {
+            if (crypto.randomUUID) {
+                return crypto.randomUUID();
+            }
+            // Fallback for older webviews
+            return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+                const r = Math.random() * 16 | 0, v = c === 'x' ? r : (r & 0x3 | 0x8);
+                return v.toString(16);
+            });
+        };
+
+        // ================= AUTHENTICATION FUNCTIONS =================
+
+        // 1. REGISTER
+        window.handleRegister = async () => {
+            const email = document.getElementById('reg-email').value.trim();
+            const password = document.getElementById('reg-password').value;
+            
+            if(!email || !password) return showMessage('reg-msg', 'ইমেইল এবং পাসওয়ার্ড আবশ্যক!', true);
+            
+            showLoader(true);
+            try {
+                // Create user in Firebase Auth
+                const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+                const user = userCredential.user;
+
+                // Generate Secure UUID for this user's referral link
+                const refUUID = generateReferralUUID();
+
+                // Save user data securely in Firestore
+                await setDoc(doc(db, "Users", user.uid), {
+                    uid: user.uid,
+                    email: user.email,
+                    referralUUID: refUUID, // For secure referral links
+                    referredBy: startParam, // Whoever invited them
+                    balance: 0,
+                    role: "user",
+                    createdAt: serverTimestamp()
+                });
+
+                showMessage('reg-msg', 'অ্যাকাউন্ট সফলভাবে তৈরি হয়েছে!', false);
+                
+                // Redirect to Home Dashboard after short delay
+                setTimeout(() => {
+                    window.location.href = 'home.html';
+                }, 1000);
+
+            } catch (error) {
+                showMessage('reg-msg', error.message.replace('Firebase: ', ''), true);
+            }
+            showLoader(false);
+        };
+
+        // 2. LOGIN
+        window.handleLogin = async () => {
+            const email = document.getElementById('login-email').value.trim();
+            const password = document.getElementById('login-password').value;
+            
+            if(!email || !password) return showMessage('login-msg', 'দয়া করে সঠিক তথ্য দিন!', true);
+
+            showLoader(true);
+            try {
+                await signInWithEmailAndPassword(auth, email, password);
+                showMessage('login-msg', 'লগইন সফল হয়েছে...', false);
+                
+                // Redirect to Home
+                setTimeout(() => {
+                    window.location.href = 'home.html';
+                }, 1000);
+            } catch (error) {
+                showMessage('login-msg', 'ইমেইল অথবা পাসওয়ার্ড ভুল!', true);
+            }
+            showLoader(false);
+        };
+
+        // 3. RESET PASSWORD
+        window.handleReset = async () => {
+            const email = document.getElementById('reset-email').value.trim();
+            
+            if(!email) return showMessage('reset-msg', 'আপনার ইমেইলটি লিখুন!', true);
+
+            showLoader(true);
+            try {
+                await sendPasswordResetEmail(auth, email);
+                showMessage('reset-msg', 'পাসওয়ার্ড রিসেট লিংক আপনার ইমেইলে পাঠানো হয়েছে।', false);
+            } catch (error) {
+                showMessage('reset-msg', error.message.replace('Firebase: ', ''), true);
+            }
+            showLoader(false);
+        };
+
+    </script>
+</body>
+</html>

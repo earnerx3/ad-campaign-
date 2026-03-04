@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Profile - Renewable Tasks</title>
+    
+    <!-- Telegram Web App SDK -->
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    
+    <!-- Google Fonts & FontAwesome -->
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&family=Poppins:wght@400;500;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /* =========================================
+           CSS VARIABLES & BASE STYLING
+           ========================================= */
+        :root { 
+            --parrot-green: #39ff14; --parrot-green-dark: #32cd32; 
+            --bg-light: #f4f9f4; --text-dark: #1a1a1a; 
+            --glass-bg: rgba(255, 255, 255, 0.75); --glass-border: rgba(255, 255, 255, 0.5); 
+            --card-shadow: 0 10px 30px rgba(0, 0, 0, 0.05); 
+        }
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', 'Hind Siliguri', sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { background-color: var(--bg-light); color: var(--text-dark); min-height: 100vh; overflow-x: hidden; padding-bottom: 100px; position: relative; }
+        
+        /* Animated Background */
+        .blob { position: fixed; border-radius: 50%; filter: blur(80px); z-index: -1; animation: float 10s infinite ease-in-out alternate; }
+        .blob-1 { width: 300px; height: 300px; background: rgba(57, 255, 20, 0.3); top: -50px; right: -50px; }
+        .blob-2 { width: 250px; height: 250px; background: rgba(50, 205, 50, 0.2); bottom: 10%; left: -50px; animation-delay: -3s; }
+        @keyframes float { 0% { transform: translate(0, 0) scale(1); } 100% { transform: translate(20px, 30px) scale(1.1); } }
+
+        /* Header */
+        .header { padding: 20px; text-align: center; }
+        .header h1 { font-size: 1.4rem; font-weight: 800; color: var(--text-dark); }
+        
+        /* =========================================
+           PROFILE CARD
+           ========================================= */
+        .profile-card { margin: 0 20px 20px; padding: 25px 20px; background: var(--glass-bg); backdrop-filter: blur(16px); border: 1px solid var(--glass-border); border-radius: 24px; text-align: center; box-shadow: var(--card-shadow); }
+        .avatar { width: 85px; height: 85px; background: #fff; border: 3px solid var(--parrot-green); border-radius: 50%; margin: 0 auto 12px; display: flex; justify-content: center; align-items: center; font-size: 2.5rem; color: var(--text-dark); box-shadow: 0 6px 15px rgba(57, 255, 20, 0.3); position: relative;}
+        .avatar-badge { position: absolute; bottom: 0; right: 0; background: var(--parrot-green-dark); width: 25px; height: 25px; border-radius: 50%; display: flex; justify-content: center; align-items: center; color: #fff; font-size: 0.8rem; border: 2px solid #fff; }
+        .profile-card h2 { font-size: 1.3rem; font-weight: 800; margin-bottom: 2px; color: #111; }
+        .profile-card p { font-size: 0.85rem; color: #666; font-weight: 600; margin-bottom: 10px;}
+        .user-tag { display: inline-block; background: var(--text-dark); color: var(--parrot-green); padding: 4px 12px; border-radius: 10px; font-size: 0.75rem; font-weight: 800; }
+
+        /* =========================================
+           STATS GRID
+           ========================================= */
+        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin: 0 20px 20px; }
+        .stat-box { background: var(--glass-bg); backdrop-filter: blur(10px); border: 1px solid var(--glass-border); border-radius: 20px; padding: 15px; text-align: center; box-shadow: var(--card-shadow); display: flex; flex-direction: column; align-items: center; justify-content: center;}
+        .stat-box i { font-size: 1.5rem; color: var(--parrot-green-dark); margin-bottom: 8px; }
+        .stat-box h3 { font-size: 1.2rem; font-weight: 800; color: #111; }
+        .stat-box p { font-size: 0.75rem; color: #666; font-weight: 600; }
+
+        /* =========================================
+           REFERRAL SYSTEM
+           ========================================= */
+        .section-box { margin: 0 20px 20px; padding: 20px; background: var(--glass-bg); backdrop-filter: blur(10px); border: 1px solid var(--glass-border); border-radius: 20px; box-shadow: var(--card-shadow); }
+        .section-title { font-size: 1rem; font-weight: 800; margin-bottom: 15px; display: flex; align-items: center; gap: 8px; color: #111; }
+        .section-title i { color: var(--parrot-green-dark); }
+        
+        .ref-input-group { display: flex; background: rgba(255,255,255,0.9); border-radius: 14px; overflow: hidden; border: 1px solid #ddd; margin-bottom: 15px;}
+        .ref-input-group input { flex: 1; padding: 12px 15px; border: none; outline: none; background: transparent; font-size: 0.85rem; color: #555; font-weight: 600;}
+        .ref-input-group button { background: var(--text-dark); border: none; padding: 0 20px; font-weight: 800; cursor: pointer; color: var(--parrot-green); transition: 0.2s; }
+        .ref-input-group button:active { background: #000; }
+
+        .btn-telegram { width: 100%; padding: 12px; background: #0088cc; color: #fff; border: none; border-radius: 14px; font-weight: 800; font-size: 0.95rem; cursor: pointer; box-shadow: 0 4px 0 #006699; transition: 0.2s; display: flex; justify-content: center; align-items: center; gap: 8px; }
+        .btn-telegram:active { transform: translateY(4px); box-shadow: 0 0 0 #006699; }
+
+        /* =========================================
+           SETTINGS MENU
+           ========================================= */
+        .settings-list { display: flex; flex-direction: column; gap: 10px; }
+        .setting-item { display: flex; justify-content: space-between; align-items: center; padding: 15px; background: rgba(255,255,255,0.8); border-radius: 16px; border: 1px solid #eee; cursor: pointer; transition: 0.2s; }
+        .setting-item:active { transform: scale(0.98); background: #fff; border-color: var(--parrot-green-dark); }
+        .setting-left { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 0.9rem; color: #333; }
+        .setting-left i { font-size: 1.2rem; color: var(--text-dark); width: 25px; text-align: center; }
+        .setting-item .fa-chevron-right { color: #aaa; font-size: 0.85rem; }
+
+        .setting-item.logout { color: #ff3b30; }
+        .setting-item.logout .setting-left i { color: #ff3b30; }
+
+        /* History (Mini) */
+        .tx-list { display: flex; flex-direction: column; gap: 10px; }
+        .tx-card { background: rgba(255,255,255,0.8); border-radius: 14px; padding: 12px 15px; display: flex; justify-content: space-between; align-items: center; border: 1px solid #eee;}
+        .tx-details h4 { font-size: 0.85rem; font-weight: 700; color: #222; margin-bottom: 2px;}
+        .tx-details p { font-size: 0.7rem; color: #888; font-weight: 600;}
+        .tx-amount { font-weight: 800; font-size: 0.9rem; }
+        .tx-amount.plus { color: #28a745; }
+        .tx-amount.minus { color: #dc3545; }
+
+        /* Nav & Toast */
+        .bottom-nav { position: fixed; bottom: 0; left: 0; width: 100%; background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(20px); border-top: 1px solid var(--glass-border); display: flex; justify-content: space-around; padding: 12px 0 18px; z-index: 100; border-radius: 24px 24px 0 0; box-shadow: 0 -5px 25px rgba(0,0,0,0.05); }
+        .nav-item { display: flex; flex-direction: column; align-items: center; text-decoration: none; color: #aaa; font-size: 0.75rem; font-weight: 600; transition: 0.3s ease; }
+        .nav-item i { font-size: 1.4rem; margin-bottom: 4px; transition: 0.3s; }
+        .nav-item.active { color: var(--parrot-green-dark); }
+        .nav-item.active i { transform: translateY(-4px) scale(1.15); color: var(--parrot-green-dark); text-shadow: 0 2px 10px rgba(57,255,20,0.5); }
+        
+        #toast { visibility: hidden; min-width: 250px; background-color: var(--text-dark); color: #fff; text-align: center; border-radius: 12px; padding: 16px; position: fixed; z-index: 1000; left: 50%; transform: translateX(-50%); bottom: 120px; font-size: 0.9rem; font-weight: 600; opacity: 0; transition: 0.3s; box-shadow: 0 10px 30px rgba(0,0,0,0.3);}
+        #toast.show { visibility: visible; opacity: 1; bottom: 140px; }
+        
+        .empty-msg { text-align: center; font-size: 0.85rem; color: #888; padding: 10px 0; font-weight: 600; }
+        .page-loader { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg-light); z-index: 10000; display: flex; justify-content: center; align-items: center; }
+        .spinner { width: 50px; height: 50px; border: 5px solid rgba(57,255,20,0.3); border-top-color: var(--parrot-green-dark); border-radius: 50%; animation: spin 1s infinite linear; }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+    <div class="page-loader" id="pageLoader"><div class="spinner"></div></div>
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+
+    <header class="header">
+        <h1>My Profile</h1>
+    </header>
+
+    <!-- Profile Info Card -->
+    <div class="profile-card">
+        <div class="avatar">
+            <i class="fa-solid fa-user-astronaut"></i>
+            <div class="avatar-badge"><i class="fa-solid fa-check"></i></div>
+        </div>
+        <h2 id="userName">Loading...</h2>
+        <p id="userEmail">...</p>
+        <div class="user-tag"><i class="fa-solid fa-crown"></i> Verified Member</div>
+    </div>
+
+    <!-- Stats Grid -->
+    <div class="stats-grid">
+        <div class="stat-box">
+            <i class="fa-solid fa-wallet"></i>
+            <h3 id="statBalance">0.00 ৳</h3>
+            <p>Current Balance</p>
+        </div>
+        <div class="stat-box">
+            <i class="fa-solid fa-users"></i>
+            <h3 id="statReferrals">0</h3>
+            <p>Total Referrals</p>
+        </div>
+    </div>
+
+    <!-- Referral System -->
+    <div class="section-box">
+        <div class="section-title"><i class="fa-solid fa-link"></i> Invite Friends</div>
+        <p style="font-size: 0.75rem; color: #666; margin-bottom: 12px; font-weight:600;">শেয়ার করে বন্ধুদের ইনভাইট করুন এবং বোনাস পান!</p>
+        <div class="ref-input-group">
+            <input type="text" id="refLink" value="Generating..." readonly>
+            <button onclick="copyReferral()"><i class="fa-regular fa-copy"></i> Copy</button>
+        </div>
+        <button class="btn-telegram" onclick="shareOnTelegram()">
+            <i class="fa-brands fa-telegram"></i> Share via Telegram
+        </button>
+    </div>
+
+    <!-- Mini History -->
+    <div class="section-box">
+        <div class="section-title"><i class="fa-solid fa-clock-rotate-left"></i> Recent Activity</div>
+        <div class="tx-list" id="miniHistory">
+            <div class="empty-msg">হিস্ট্রি লোড হচ্ছে...</div>
+        </div>
+    </div>
+
+    <!-- Settings & Actions -->
+    <div class="section-box" style="margin-bottom: 120px;">
+        <div class="section-title"><i class="fa-solid fa-gear"></i> Settings</div>
+        <div class="settings-list">
+            
+            <div class="setting-item" onclick="downloadStatement()">
+                <div class="setting-left"><i class="fa-solid fa-file-csv"></i> Download Statement</div>
+                <i class="fa-solid fa-chevron-right"></i>
+            </div>
+            
+            <div class="setting-item" onclick="contactSupport()">
+                <div class="setting-left"><i class="fa-solid fa-headset"></i> Contact Support</div>
+                <i class="fa-solid fa-chevron-right"></i>
+            </div>
+
+            <div class="setting-item logout" onclick="handleLogout()">
+                <div class="setting-left"><i class="fa-solid fa-arrow-right-from-bracket"></i> Logout</div>
+            </div>
+
+        </div>
+    </div>
+
+    <nav class="bottom-nav">
+        <a href="index.html" class="nav-item"><i class="fa-solid fa-house"></i><span>Home</span></a>
+        <a href="tasks.html" class="nav-item"><i class="fa-solid fa-list-check"></i><span>Tasks</span></a>
+        <a href="wallet.html" class="nav-item"><i class="fa-solid fa-wallet"></i><span>Wallet</span></a>
+        <a href="profile.html" class="nav-item active"><i class="fa-solid fa-user-gear"></i><span>Profile</span></a>
+    </nav>
+
+    <div id="toast">Notification Message</div>
+
+    <!-- ================= REAL FIREBASE LOGIC ================= -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import { getFirestore, doc, getDoc, onSnapshot, collection, query, orderBy, limit, getDocs, where, getCountFromServer } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        
+        const firebaseConfig = {
+            apiKey: "AIzaSyBEZJq4AIx43XyYjL4CAnjKhjCgCIKabxY",
+            authDomain: "biriyani-cf054.firebaseapp.com",
+            projectId: "biriyani-cf054",
+            storageBucket: "biriyani-cf054.firebasestorage.app",
+            messagingSenderId: "643875983939",
+            appId: "1:643875983939:web:97d31dbc9a1c21e55c3af6",
+            measurementId: "G-LZ1D1T7XR6"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const tg = window.Telegram.WebApp;
+        tg.expand();
+
+        let currentUserUid = null;
+        let generatedRefLink = "";
+        
+        // TODO: আপনার টেলিগ্রাম বটের ইউজারনেম দিন (BotUsername_bot)
+        const BOT_USERNAME = "YourBotUsername_bot"; 
+
+        const triggerHaptic = (style = 'light') => { if(tg.HapticFeedback) tg.HapticFeedback.impactOccurred(style); };
+        
+        window.showToast = (msg) => {
+            triggerHaptic('light');
+            const toast = document.getElementById("toast");
+            toast.innerText = msg; toast.classList.add("show");
+            setTimeout(() => { toast.classList.remove("show"); }, 3500);
+        };
+
+        // 1. AUTH & DATA LOAD
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                currentUserUid = user.uid;
+                document.getElementById('pageLoader').style.display = 'none';
+                
+                // Set Basic Info
+                document.getElementById('userName').innerText = user.email.split('@')[0];
+                document.getElementById('userEmail').innerText = user.email;
+
+                // Watch Balance Realtime
+                onSnapshot(doc(db, "Users", user.uid), (docSnap) => {
+                    if (docSnap.exists()) {
+                        const data = docSnap.data();
+                        document.getElementById('statBalance').innerText = parseFloat(data.balance || 0).toFixed(2) + " ৳";
+                        
+                        // Set Ref Link
+                        if(data.referralUUID) {
+                            generatedRefLink = `https://t.me/${BOT_USERNAME}?start=${data.referralUUID}`;
+                            document.getElementById('refLink').value = generatedRefLink;
+                            
+                            // Fetch Referral Count
+                            fetchReferralCount(data.referralUUID);
+                        }
+                    }
+                });
+
+                // Load Mini History
+                loadMiniHistory();
+
+            } else {
+                window.location.replace("auth.html");
+            }
+        });
+
+        // 2. FETCH REFERRAL COUNT
+        async function fetchReferralCount(refUUID) {
+            try {
+                const coll = collection(db, "Users");
+                const q = query(coll, where("referredBy", "==", refUUID));
+                const snapshot = await getCountFromServer(q);
+                document.getElementById('statReferrals').innerText = snapshot.data().count;
+            } catch (e) {
+                console.log("Error counting referrals", e);
+            }
+        }
+
+        // 3. LOAD MINI HISTORY (LATEST 3)
+        function loadMiniHistory() {
+            const historyContainer = document.getElementById('miniHistory');
+            const q = query(collection(db, "Users", currentUserUid, "Transactions"), orderBy("date", "desc"), limit(3));
+            
+            onSnapshot(q, (snapshot) => {
+                historyContainer.innerHTML = '';
+                if(snapshot.empty) {
+                    historyContainer.innerHTML = `<div class="empty-msg">কোনো ট্রানজেকশন নেই।</div>`; 
+                    return;
+                }
+                
+                snapshot.forEach(docSnap => {
+                    const tx = docSnap.data();
+                    const sign = tx.type === 'plus' ? '+' : '-';
+                    const colorClass = tx.type === 'plus' ? 'plus' : 'minus';
+                    
+                    let dateStr = "Just now";
+                    if(tx.date && typeof tx.date.toDate === 'function') {
+                        const d = tx.date.toDate();
+                        dateStr = `${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()}`;
+                    }
+
+                    historyContainer.innerHTML += `
+                    <div class="tx-card">
+                        <div class="tx-details">
+                            <h4>${tx.title}</h4>
+                            <p>${dateStr}</p>
+                        </div>
+                        <div class="tx-amount ${colorClass}">${sign}${parseFloat(tx.amount).toFixed(2)} ৳</div>
+                    </div>`;
+                });
+            });
+        }
+
+        // 4. COPY REFERRAL LINK
+        window.copyReferral = () => {
+            triggerHaptic('success');
+            const copyText = document.getElementById("refLink");
+            copyText.select();
+            copyText.setSelectionRange(0, 99999);
+            navigator.clipboard.writeText(copyText.value);
+            showToast("রেফারেল লিংক কপি করা হয়েছে!");
+        };
+
+        // 5. SHARE ON TELEGRAM
+        window.shareOnTelegram = () => {
+            triggerHaptic('medium');
+            if(!generatedRefLink) return showToast("লিংক তৈরি হচ্ছে, অপেক্ষা করুন...");
+            
+            const shareText = "আসুন কাজ করে ইনকাম করি! লিংকে ক্লিক করে জয়েন করুন: ";
+            const tgUrl = `https://t.me/share/url?url=${encodeURIComponent(generatedRefLink)}&text=${encodeURIComponent(shareText)}`;
+            
+            if (tg.openTelegramLink) {
+                tg.openTelegramLink(tgUrl);
+            } else {
+                window.open(tgUrl, "_blank");
+            }
+        };
+
+        // 6. DOWNLOAD STATEMENT (CSV)
+        window.downloadStatement = async () => {
+            triggerHaptic('warning');
+            if(!confirm("আপনি কি ফুল ট্রানজেকশন স্টেটমেন্ট ডাউনলোড করতে চান?")) return;
+
+            showToast("⏳ স্টেটমেন্ট তৈরি হচ্ছে...");
+            try {
+                const q = query(collection(db, "Users", currentUserUid, "Transactions"), orderBy('date', 'desc'));
+                const querySnapshot = await getDocs(q);
+                
+                if(querySnapshot.empty) {
+                    return showToast("ডাউনলোড করার মতো কোনো লেনদেন নেই!");
+                }
+
+                let csvContent = "Date,Time,Description,Type,Amount(BDT)\n";
+                querySnapshot.forEach((doc) => {
+                    const data = doc.data();
+                    let dateStr = "Unknown", timeStr = "Unknown";
+                    if(data.date && typeof data.date.toDate === 'function') {
+                        const d = data.date.toDate();
+                        dateStr = `${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()}`;
+                        timeStr = d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+                    }
+                    csvContent += `"${dateStr}","${timeStr}","${data.title}","${data.type}","${data.amount}"\n`;
+                });
+
+                const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                const link = document.createElement("a");
+                link.href = URL.createObjectURL(blob);
+                link.download = `Statement_${currentUserUid}.csv`;
+                link.style.display = 'none';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                
+                showToast("✅ ডাউনলোড শুরু হয়েছে!");
+
+            } catch (error) {
+                console.error(error);
+                showToast("স্টেটমেন্ট তৈরি করতে সমস্যা হয়েছে।");
+            }
+        };
+
+        // 7. CONTACT SUPPORT
+        window.contactSupport = () => {
+            triggerHaptic('light');
+            // TODO: আপনার সাপোর্ট টেলিগ্রাম ইউজারনেম দিন (e.g., https://t.me/YourSupportAdmin)
+            const supportLink = "https://t.me/YourSupportAdmin"; 
+            if(tg.openTelegramLink) {
+                tg.openTelegramLink(supportLink);
+            } else {
+                window.open(supportLink, "_blank");
+            }
+        };
+
+        // 8. LOGOUT
+        window.handleLogout = async () => {
+            triggerHaptic('heavy');
+            if(confirm("আপনি কি নিশ্চিত লগআউট করতে চান?")) {
+                await signOut(auth);
+                window.location.replace("auth.html");
+            }
+        };
+
+    </script>
+</body>
+</html>
